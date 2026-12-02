@@ -10,33 +10,128 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AboutRouteImport } from './routes/about'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as CreateRouteImport } from './routes/create'
+import { Route as HowItWorksRouteImport } from './routes/how-it-works'
+import { Route as OccasionsIndexRouteImport } from './routes/occasions.index'
+import { Route as OccasionsSlugRouteImport } from './routes/occasions.$slug'
+import { Route as PoliciesSlugRouteImport } from './routes/policies.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreateRoute = CreateRouteImport.update({
+  id: '/create',
+  path: '/create',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HowItWorksRoute = HowItWorksRouteImport.update({
+  id: '/how-it-works',
+  path: '/how-it-works',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OccasionsIndexRoute = OccasionsIndexRouteImport.update({
+  id: '/occasions/',
+  path: '/occasions/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OccasionsSlugRoute = OccasionsSlugRouteImport.update({
+  id: '/occasions/$slug',
+  path: '/occasions/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliciesSlugRoute = PoliciesSlugRouteImport.update({
+  id: '/policies/$slug',
+  path: '/policies/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/contact': typeof ContactRoute
+  '/create': typeof CreateRoute
+  '/how-it-works': typeof HowItWorksRoute
+  '/occasions/$slug': typeof OccasionsSlugRoute
+  '/policies/$slug': typeof PoliciesSlugRoute
+  '/occasions/': typeof OccasionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/contact': typeof ContactRoute
+  '/create': typeof CreateRoute
+  '/how-it-works': typeof HowItWorksRoute
+  '/occasions/$slug': typeof OccasionsSlugRoute
+  '/policies/$slug': typeof PoliciesSlugRoute
+  '/occasions': typeof OccasionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
+  '/contact': typeof ContactRoute
+  '/create': typeof CreateRoute
+  '/how-it-works': typeof HowItWorksRoute
+  '/occasions/$slug': typeof OccasionsSlugRoute
+  '/policies/$slug': typeof PoliciesSlugRoute
+  '/occasions/': typeof OccasionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/contact'
+    | '/create'
+    | '/how-it-works'
+    | '/occasions/$slug'
+    | '/policies/$slug'
+    | '/occasions/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/about'
+    | '/contact'
+    | '/create'
+    | '/how-it-works'
+    | '/occasions/$slug'
+    | '/policies/$slug'
+    | '/occasions'
+  id:
+    | '__root__'
+    | '/'
+    | '/about'
+    | '/contact'
+    | '/create'
+    | '/how-it-works'
+    | '/occasions/$slug'
+    | '/policies/$slug'
+    | '/occasions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AboutRoute: typeof AboutRoute
+  ContactRoute: typeof ContactRoute
+  CreateRoute: typeof CreateRoute
+  HowItWorksRoute: typeof HowItWorksRoute
+  OccasionsSlugRoute: typeof OccasionsSlugRoute
+  PoliciesSlugRoute: typeof PoliciesSlugRoute
+  OccasionsIndexRoute: typeof OccasionsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +143,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/create': {
+      id: '/create'
+      path: '/create'
+      fullPath: '/create'
+      preLoaderRoute: typeof CreateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/how-it-works': {
+      id: '/how-it-works'
+      path: '/how-it-works'
+      fullPath: '/how-it-works'
+      preLoaderRoute: typeof HowItWorksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/occasions/': {
+      id: '/occasions/'
+      path: '/occasions'
+      fullPath: '/occasions/'
+      preLoaderRoute: typeof OccasionsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/occasions/$slug': {
+      id: '/occasions/$slug'
+      path: '/occasions/$slug'
+      fullPath: '/occasions/$slug'
+      preLoaderRoute: typeof OccasionsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/policies/$slug': {
+      id: '/policies/$slug'
+      path: '/policies/$slug'
+      fullPath: '/policies/$slug'
+      preLoaderRoute: typeof PoliciesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AboutRoute: AboutRoute,
+  ContactRoute: ContactRoute,
+  CreateRoute: CreateRoute,
+  HowItWorksRoute: HowItWorksRoute,
+  OccasionsSlugRoute: OccasionsSlugRoute,
+  PoliciesSlugRoute: PoliciesSlugRoute,
+  OccasionsIndexRoute: OccasionsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
