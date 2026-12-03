@@ -33,8 +33,12 @@ describe("Crafty Aura product and pricing rules", () => {
     expect(COVER_TEXT_MAX_LENGTH).toBe(256);
   });
 
-  it("keeps reviews empty and marks all policies as draft", () => {
-    expect(REVIEWS).toHaveLength(0);
+  it("lists the three Etsy shop reviews and marks all policies as draft", () => {
+    expect(REVIEWS).toHaveLength(3);
+    for (const review of REVIEWS) {
+      expect(review.rating).toBe(5);
+      expect(review.quote.length).toBeGreaterThan(0);
+    }
     expect(PRODUCTS).toHaveLength(11);
     expect(POLICIES).toHaveLength(4);
     for (const policy of POLICIES) {
