@@ -5,6 +5,7 @@ import sampleAfter from "@/assets/sample-after.png";
 import sampleBefore from "@/assets/sample-before.png";
 import { BrandFlower } from "@/components/BrandFlower";
 import { HomePricingSection } from "@/components/HomePricingSection";
+import { OrderJourneyDemo } from "@/components/home/OrderJourneyDemo";
 import { ReviewsSection } from "@/components/ReviewsSection";
 import {
   Accordion,
@@ -25,9 +26,9 @@ const HOW_IT_WORKS_STEPS = [
   },
   {
     number: "2",
-    title: "We create and you approve the proof",
+    title: "AI creates it, we check it, you approve it",
     description:
-      "We turn your photos into coloring pages and send a design proof within 1–3 business days. Nothing is finalised until you approve it.",
+      "Our AI tools turn your photos into coloring pages and our team checks each one. You get a design proof within 1–3 business days. Nothing is finalised until you approve it.",
   },
   {
     number: "3",
@@ -161,6 +162,9 @@ function Index() {
           </div>
         </div>
       </section>
+
+      {/* Interactive demo of the full order journey (simulated) */}
+      <OrderJourneyDemo />
 
       {/* Occasion Tiles */}
       <section aria-labelledby="occasions-heading" className="bg-surface-cream py-20">
