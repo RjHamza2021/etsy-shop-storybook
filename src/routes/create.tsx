@@ -1,17 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { BuilderStepDetails } from "@/components/builder/BuilderStepDetails";
-import { BuilderStepSummary } from "@/components/builder/BuilderStepSummary";
-import { BuilderStepUpload } from "@/components/builder/BuilderStepUpload";
+import { CheckoutStep } from "@/components/create/CheckoutStep";
+import { PreviewStep } from "@/components/create/PreviewStep";
+import { UploadStep } from "@/components/create/UploadStep";
 import { PRODUCTS } from "@/content/products";
 import {
   BOOK_SPECS,
   FORMAT_OPTIONS,
   PHOTO_UPLOAD_RULES,
   TIMING_RULES,
-  formatUsd,
   getAllowedPagesForFormat,
   type FormatId,
   type PageCount,
@@ -24,15 +23,9 @@ import {
 } from "@/lib/builder-validation";
 import { useCart } from "@/lib/cart-context";
 
-const STEP_LABELS = [
-  "Theme",
-  "Format & Pages",
-  "Upload Photos",
-  "Cover & Notes",
-  "Review",
-] as const;
+const STEP_LABELS = ["Upload", "Preview", "Checkout"] as const;
 
-type StepNumber = 1 | 2 | 3 | 4 | 5;
+type StepNumber = 1 | 2 | 3;
 
 export const Route = createFileRoute("/create")({
   validateSearch: (search: Record<string, unknown>): { theme?: string } => {
@@ -46,12 +39,14 @@ export const Route = createFileRoute("/create")({
       { title: "Create Your Book — Crafty Aura" },
       {
         name: "description",
-        content: "Build your personalised digital or printed coloring book step by step.",
+        content:
+          "Upload your photos, preview your pages and order a personalised digital or printed coloring book.",
       },
       { property: "og:title", content: "Create Your Book — Crafty Aura" },
       {
         property: "og:description",
-        content: "Build your personalised digital or printed coloring book step by step.",
+        content:
+          "Upload your photos, preview your pages and order a personalised digital or printed coloring book.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -101,8 +96,7 @@ function CreateBookPage() {
     }
   }, [theme]);
 
-  const selectedProduct =
-    PRODUCTS.find((p) => p.slug === selectedSlug) ?? PRODUCTS[0]!;
+  const selectedProduct = PRODUCTS.find((p) => p.slug === selectedSlug) ?? PRODUCTS[0]!;
   const isSinglePage = Boolean(selectedProduct.isSinglePage);
   const maxPhotos = isSinglePage ? 1 : PHOTO_UPLOAD_RULES.maxPhotos;
   const allowedPages = getAllowedPagesForFormat(formatId);
@@ -154,22 +148,25 @@ function CreateBookPage() {
     setUploadErrors([]);
   }
 
-  function handleNextStep() {
-    if (step === 3 && photos.length === 0) {
+  function handleCreatePreview() {
+    if (photos.length === 0) {
       setUploadErrors(["Please upload at least 1 photo to continue."]);
       return;
     }
-    if (step === 4) {
-      const error = validateStepDetails({ coverTitle, coverMessage, consentConfirmed });
-      if (error) {
-        setDetailsError(error);
-        return;
-      }
-      setDetailsError(null);
+    const error = validateStepDetails({ coverTitle, coverMessage, consentConfirmed });
+    if (error) {
+      setDetailsError(error);
+      return;
     }
-    if (step < 5) {
-      setStep((prev) => (prev + 1) as StepNumber);
-    }
+    setDetailsError(null);
+    setUploadErrors([]);
+    setStep(2);
+    window.scrollTo({ top: 0 });
+  }
+
+  function goTo(next: StepNumber) {
+    setStep(next);
+    window.scrollTo({ top: 0 });
   }
 
   function handleAddToCart() {
@@ -187,218 +184,78 @@ function CreateBookPage() {
     });
   }
 
+  const pageCount = isSinglePage ? 1 : pages;
+
   return (
     <section className="bg-background py-10 sm:py-14">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
-          <div>
-            <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">
-              Create Your Book
-            </h1>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              {BOOK_SPECS.sizeLabel} · {BOOK_SPECS.resolutionLabel} · Proof ready in{" "}
-              {TIMING_RULES.proofWindow}
-            </p>
-          </div>
-          <div className="rounded-2xl border-2 border-foreground bg-surface-cream px-4 py-2.5 text-left sm:text-right">
-            <p className="text-xs font-semibold text-muted-foreground">Live price (placeholder)</p>
-            <p className="font-display text-xl font-bold text-foreground">
-              {formatUsd(step === 5 ? totalPriceUsd : unitPriceUsd)}
-            </p>
-          </div>
+      <div className="mx-auto max-w-4xl px-4 sm:px-6">
+        <div className="text-center">
+          <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">
+            Create your coloring book
+          </h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            {BOOK_SPECS.sizeLabel} · {BOOK_SPECS.resolutionLabel} · Proof ready in{" "}
+            {TIMING_RULES.proofWindow}
+          </p>
         </div>
 
-        {/* Stepper */}
-        <nav aria-label="Builder steps" className="mt-6">
-          <ol className="grid grid-cols-5 gap-2">
+        {/* 3-step progress */}
+        <nav aria-label="Order steps" className="mx-auto mt-8 max-w-xl">
+          <ol className="flex items-start">
             {STEP_LABELS.map((label, idx) => {
               const stepNum = (idx + 1) as StepNumber;
               const isCurrent = step === stepNum;
-              const isCompleted = step > stepNum;
+              const isDone = step > stepNum;
               return (
-                <li key={label}>
+                <li key={label} className="relative flex flex-1 flex-col items-center">
+                  {idx > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute right-1/2 top-4 h-0.5 w-full ${
+                        step >= stepNum ? "bg-foreground" : "bg-border"
+                      }`}
+                    />
+                  )}
                   <button
                     type="button"
-                    onClick={() => {
-                      if (stepNum < step) setStep(stepNum);
-                    }}
-                    disabled={stepNum > step}
+                    disabled={stepNum >= step}
+                    onClick={() => goTo(stepNum)}
                     aria-current={isCurrent ? "step" : undefined}
-                    className={`flex w-full flex-col items-center gap-1 rounded-xl border px-2 py-2.5 text-center transition-colors ${
-                      isCurrent
+                    className={`relative z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border-2 font-display text-sm font-bold ${
+                      isCurrent || isDone
                         ? "border-foreground bg-primary text-primary-foreground"
-                        : isCompleted
-                          ? "border-border bg-surface-cream text-foreground hover:border-foreground"
-                          : "border-border bg-card text-muted-foreground opacity-70"
+                        : "border-border bg-card text-muted-foreground"
                     }`}
                   >
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-current text-xs font-bold">
-                      {isCompleted ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : stepNum}
-                    </span>
-                    <span className="hidden text-xs font-semibold sm:inline">{label}</span>
+                    {isDone ? <Check className="h-4 w-4" aria-hidden="true" /> : stepNum}
                   </button>
+                  <span className="mt-1.5 text-xs font-semibold text-foreground">{label}</span>
                 </li>
               );
             })}
           </ol>
         </nav>
 
-        {/* Active Step Body */}
-        <div className="mt-8 rounded-3xl border border-border bg-card p-6 sm:p-8">
+        <div className="mt-8">
           {step === 1 && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="font-display text-2xl font-bold text-foreground">
-                  Step 1: Choose a theme or occasion
-                </h2>
-                <p className="mt-1.5 text-sm text-muted-foreground">
-                  We offer personalised coloring books for both kids and adults.
-                </p>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {PRODUCTS.map((product) => {
-                  const isSelected = product.slug === selectedProduct.slug;
-                  return (
-                    <button
-                      key={product.slug}
-                      type="button"
-                      onClick={() => handleSelectTheme(product.slug)}
-                      aria-pressed={isSelected}
-                      className={`flex flex-col justify-between rounded-2xl border-2 p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                        isSelected
-                          ? "border-foreground bg-surface-cream"
-                          : "border-border bg-background hover:border-foreground/50"
-                      }`}
-                    >
-                      <div>
-                        <p className="text-xs font-semibold text-muted-foreground">
-                          {product.audience}
-                        </p>
-                        <p className="mt-1 font-display text-base font-semibold text-foreground">
-                          {product.name}
-                        </p>
-                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                          {product.shortDescription}
-                        </p>
-                      </div>
-                      <p className="mt-3 text-xs font-bold text-foreground">
-                        From {formatUsd(product.startingPriceUsd)}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {step === 2 && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="font-display text-2xl font-bold text-foreground">
-                  Step 2: Choose format &amp; pages
-                </h2>
-                <p className="mt-1.5 text-sm text-muted-foreground">
-                  {isSinglePage
-                    ? "Single Coloring Page is delivered as a print-ready US Letter (8.5 × 11 in) 300 DPI digital PDF."
-                    : "Pick digital PDF or printed binding, then select your page count."}
-                </p>
-              </div>
-
-              {isSinglePage ? (
-                <div className="rounded-2xl border-2 border-foreground bg-surface-cream p-5">
-                  <p className="font-display text-lg font-semibold text-foreground">
-                    Single Coloring Page — Digital File (1 page)
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {BOOK_SPECS.sizeLabel} · {BOOK_SPECS.resolutionLabel} ·{" "}
-                    {formatUsd(unitPriceUsd)} (placeholder price)
-                  </p>
-                </div>
-              ) : (
-                <>
-                  <fieldset className="space-y-3">
-                    <legend className="text-sm font-semibold text-foreground">Format</legend>
-                    <div className="grid gap-3 md:grid-cols-3">
-                      {FORMAT_OPTIONS.map((option) => {
-                        const isSelected = option.id === formatId;
-                        return (
-                          <button
-                            key={option.id}
-                            type="button"
-                            onClick={() => handleSelectFormat(option.id)}
-                            aria-pressed={isSelected}
-                            className={`rounded-2xl border-2 p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                              isSelected
-                                ? "border-foreground bg-surface-cream"
-                                : "border-border bg-background hover:border-foreground/50"
-                            }`}
-                          >
-                            <p className="font-display text-base font-semibold text-foreground">
-                              {option.label}
-                            </p>
-                            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                              {option.description}
-                            </p>
-                            <p className="mt-3 text-xs font-bold text-foreground">
-                              {option.addOnUsd === 0
-                                ? "Base price"
-                                : `+${formatUsd(option.addOnUsd)}`}
-                            </p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
-
-                  <fieldset className="space-y-3">
-                    <legend className="text-sm font-semibold text-foreground">
-                      Number of pages
-                    </legend>
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                      {allowedPages.map((count) => {
-                        const isSelected = count === pages;
-                        const price = getUnitPriceForSelection(false, formatId, count);
-                        return (
-                          <button
-                            key={count}
-                            type="button"
-                            onClick={() => setPages(count)}
-                            aria-pressed={isSelected}
-                            className={`rounded-2xl border-2 px-4 py-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                              isSelected
-                                ? "border-foreground bg-primary text-primary-foreground"
-                                : "border-border bg-background text-foreground hover:border-foreground/50"
-                            }`}
-                          >
-                            <p className="font-display text-lg font-bold">{count} pages</p>
-                            <p className="mt-0.5 text-xs font-semibold">{formatUsd(price)}</p>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
-                </>
-              )}
-            </div>
-          )}
-
-          {step === 3 && (
-            <BuilderStepUpload
+            <UploadStep
+              selectedSlug={selectedProduct.slug}
+              onSelectSlug={handleSelectTheme}
+              isSinglePage={isSinglePage}
+              formatId={formatId}
+              onSelectFormat={handleSelectFormat}
+              pages={pages}
+              onSelectPages={setPages}
               photos={photos}
               maxPhotos={maxPhotos}
-              errors={uploadErrors}
+              uploadErrors={uploadErrors}
               onAddPhotos={handleAddPhotos}
               onRemovePhoto={handleRemovePhoto}
-            />
-          )}
-
-          {step === 4 && (
-            <BuilderStepDetails
               coverTitle={coverTitle}
               coverMessage={coverMessage}
               pageNotes={pageNotes}
               consentConfirmed={consentConfirmed}
-              error={detailsError}
+              detailsError={detailsError}
               onCoverTitleChange={setCoverTitle}
               onCoverMessageChange={setCoverMessage}
               onPageNotesChange={setPageNotes}
@@ -406,49 +263,47 @@ function CreateBookPage() {
                 setConsentConfirmed(checked);
                 if (checked) setDetailsError(null);
               }}
-            />
-          )}
-
-          {step === 5 && (
-            <BuilderStepSummary
-              productName={selectedProduct.name}
-              formatLabel={activeFormat.label}
-              pages={isSinglePage ? 1 : pages}
-              photos={photos}
-              coverTitle={coverTitle}
-              coverMessage={coverMessage}
-              pageNotes={pageNotes}
-              quantity={quantity}
               unitPriceUsd={unitPriceUsd}
-              totalPriceUsd={totalPriceUsd}
-              onQuantityChange={setQuantity}
-              onAddToCart={handleAddToCart}
+              formatLabel={activeFormat.label}
+              onCreatePreview={handleCreatePreview}
             />
           )}
 
-          {/* Step Controls */}
-          <div className="mt-8 flex items-center justify-between border-t border-border pt-6">
-            <button
-              type="button"
-              onClick={() => setStep((prev) => Math.max(1, prev - 1) as StepNumber)}
-              disabled={step === 1}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-foreground disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span>Back</span>
-            </button>
+          {step === 2 && (
+            <div className="rounded-3xl border border-border bg-card p-5 sm:p-8">
+              <PreviewStep
+                occasionSlug={selectedProduct.slug}
+                occasionName={selectedProduct.name}
+                photos={photos}
+                pageCount={pageCount}
+                coverTitle={coverTitle}
+                coverMessage={coverMessage}
+                pageNotes={pageNotes}
+                onBack={() => goTo(1)}
+                onContinue={() => goTo(3)}
+              />
+            </div>
+          )}
 
-            {step < 5 && (
-              <button
-                type="button"
-                onClick={handleNextStep}
-                className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground bg-primary px-6 py-2.5 font-display text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                <span>Continue</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+          {step === 3 && (
+            <div className="rounded-3xl border border-border bg-card p-5 sm:p-8">
+              <CheckoutStep
+                occasionName={selectedProduct.name}
+                formatLabel={activeFormat.label}
+                isDigital={activeFormat.id === "digital"}
+                pages={pageCount}
+                quantity={quantity}
+                unitPriceUsd={unitPriceUsd}
+                totalPriceUsd={totalPriceUsd}
+                coverPhotoUrl={photos[0]?.previewUrl}
+                coverTitle={coverTitle}
+                coverMessage={coverMessage}
+                onQuantityChange={setQuantity}
+                onBack={() => goTo(2)}
+                onAddToCart={handleAddToCart}
+              />
+            </div>
+          )}
         </div>
 
         {/* Required visible notes */}

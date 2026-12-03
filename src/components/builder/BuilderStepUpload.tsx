@@ -30,11 +30,7 @@ export function BuilderStepUpload({
     if (!fileList || fileList.length === 0) return;
 
     const incoming = Array.from(fileList);
-    const { accepted, errors: nextErrors } = validatePhotoFiles(
-      incoming,
-      photos.length,
-      maxPhotos,
-    );
+    const { accepted, errors: nextErrors } = validatePhotoFiles(incoming, photos.length, maxPhotos);
     onAddPhotos(accepted, nextErrors);
 
     if (inputRef.current) {
@@ -47,9 +43,7 @@ export function BuilderStepUpload({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-display text-2xl font-bold text-foreground">
-          Step 3: Upload your photos
-        </h2>
+        <h2 className="font-display text-2xl font-bold text-foreground">Upload your photos</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
           Close up, clear photos in good light with faces and details in focus. If a photo is too
           dark or blurry, we&apos;ll tell you before creating your pages.

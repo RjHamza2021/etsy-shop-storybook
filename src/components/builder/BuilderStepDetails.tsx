@@ -28,10 +28,10 @@ export function BuilderStepDetails({
     <div className="space-y-6">
       <div>
         <h2 className="font-display text-2xl font-bold text-foreground">
-          Step 4: Cover text &amp; page instructions
+          Cover page &amp; instructions
         </h2>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Add a cover title, special message, and any notes to help us personalise your pages.
+          Tell us which picture to add on the cover, names or a special message.
         </p>
       </div>
 

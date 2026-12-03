@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BadgeCheck, Printer, ShieldCheck, Truck } from "lucide-react";
 
 import sampleAfter from "@/assets/sample-after.png";
 import sampleBefore from "@/assets/sample-before.png";
 import { BrandFlower } from "@/components/BrandFlower";
 import { HomePricingSection } from "@/components/HomePricingSection";
+import { BeforeAfterSlider } from "@/components/home/BeforeAfterSlider";
 import { OrderJourneyDemo } from "@/components/home/OrderJourneyDemo";
 import { ReviewsSection } from "@/components/ReviewsSection";
 import {
@@ -15,7 +16,7 @@ import {
 } from "@/components/ui/accordion";
 import { FAQS } from "@/content/faqs";
 import { PRODUCTS } from "@/content/products";
-import { BOOK_SPECS, TIMING_RULES } from "@/content/rules";
+import { BASE_PRICE_BY_PAGES_USD, BOOK_SPECS, TIMING_RULES, formatUsd } from "@/content/rules";
 
 const HOW_IT_WORKS_STEPS = [
   {
@@ -38,6 +39,44 @@ const HOW_IT_WORKS_STEPS = [
   },
 ] as const;
 
+const TRUST_ITEMS = [
+  {
+    icon: ShieldCheck,
+    title: "Proof before print",
+    text: "You approve your design before anything is finalised.",
+  },
+  {
+    icon: BadgeCheck,
+    title: "Team-checked pages",
+    text: "A person reviews every page after the AI creates it.",
+  },
+  {
+    icon: Printer,
+    title: "Print-ready quality",
+    text: `${BOOK_SPECS.sizeLabel} at ${BOOK_SPECS.resolutionLabel}.`,
+  },
+  {
+    icon: Truck,
+    title: "Printed and shipped",
+    text: `Dispatched from the ${TIMING_RULES.dispatchOrigin}.`,
+  },
+] as const;
+
+const IDEAS = [
+  {
+    title: "For screen-free fun",
+    text: "Turn family photos into pages that keep little hands busy on rainy days, car trips and quiet afternoons.",
+  },
+  {
+    title: "For special occasions",
+    text: "Birthdays, weddings, holidays and retirements become a keepsake that guests can colour in together.",
+  },
+  {
+    title: "For staying connected",
+    text: "Send grandparents, cousins and friends a personal gift that brings everyone into the same memories.",
+  },
+] as const;
+
 // The home route ships no og:image, so serve-time hosting can inject the
 // project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
@@ -52,8 +91,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Crafty Aura — Personalised Coloring Books" },
       {
         property: "og:description",
-        content:
-          "Turn your favourite photos into a custom digital or printed coloring book.",
+        content: "Turn your favourite photos into a custom digital or printed coloring book.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -81,17 +119,28 @@ function Index() {
               Review and approve your design proof in {TIMING_RULES.proofWindow} before anything is
               finalised.
             </p>
-            <div className="mt-7">
+            <p className="mt-6 font-display text-sm font-semibold text-foreground">
+              From {formatUsd(BASE_PRICE_BY_PAGES_USD[12])} · Digital PDF or printed book
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
               <Link
                 to="/create"
                 className="inline-flex items-center gap-2 rounded-full border-2 border-foreground bg-primary px-7 py-3.5 font-display text-base font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                <span>Create Your Book</span>
+                <span>Start Your Book</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
+              <a
+                href="#how-it-works"
+                className="inline-flex items-center rounded-full border-2 border-border bg-card px-6 py-3.5 font-display text-base font-semibold text-foreground hover:border-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                How it works
+              </a>
             </div>
             <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold text-muted-foreground sm:text-sm">
-              <li>{BOOK_SPECS.sizeLabel} · {BOOK_SPECS.resolutionLabel}</li>
+              <li>
+                {BOOK_SPECS.sizeLabel} · {BOOK_SPECS.resolutionLabel}
+              </li>
               <li>Proof in {TIMING_RULES.proofWindow}</li>
               <li>Dispatches from the {TIMING_RULES.dispatchOrigin}</li>
             </ul>
@@ -124,41 +173,61 @@ function Index() {
         </div>
       </section>
 
-      {/* 3-Step How It Works */}
-      <section aria-labelledby="how-it-works-heading" className="bg-background py-20">
+      {/* See the magic: slider + 3 steps */}
+      <section
+        id="how-it-works"
+        aria-labelledby="how-it-works-heading"
+        className="bg-background py-20"
+      >
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
             <h2
               id="how-it-works-heading"
               className="font-display text-3xl font-bold text-foreground sm:text-4xl"
             >
-              How it works
+              See the magic happen
             </h2>
             <p className="mt-3 text-base text-muted-foreground">
-              Three simple steps from your favourite photos to a personalised coloring book.
+              Drag the slider to see how a photo becomes a coloring page.
             </p>
           </div>
 
-          <ol className="mt-12 grid gap-8 md:grid-cols-3">
-            {HOW_IT_WORKS_STEPS.map((step) => (
-              <li key={step.number} className="space-y-3">
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-foreground bg-primary font-display text-lg font-bold text-primary-foreground">
-                  {step.number}
-                </span>
-                <h3 className="font-display text-xl font-semibold text-foreground">{step.title}</h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">{step.description}</p>
-              </li>
-            ))}
-          </ol>
-
-          <div className="mt-10 text-center">
-            <Link
-              to="/how-it-works"
-              className="inline-flex items-center gap-1.5 font-display text-sm font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-4 hover:text-accent-coral"
-            >
-              <span>Read our full process &amp; photo tips</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+          <div className="mt-12 grid items-center gap-10 lg:grid-cols-2">
+            <BeforeAfterSlider />
+            <div>
+              <ol className="space-y-7">
+                {HOW_IT_WORKS_STEPS.map((step) => (
+                  <li key={step.number} className="flex gap-4">
+                    <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-foreground bg-primary font-display text-lg font-bold text-primary-foreground">
+                      {step.number}
+                    </span>
+                    <div>
+                      <h3 className="font-display text-xl font-semibold text-foreground">
+                        {step.title}
+                      </h3>
+                      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                        {step.description}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-8 flex flex-wrap items-center gap-5">
+                <Link
+                  to="/create"
+                  className="inline-flex items-center gap-2 rounded-full border-2 border-foreground bg-primary px-6 py-3 font-display text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <span>Try with your photos</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/how-it-works"
+                  className="font-display text-sm font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-4 hover:text-accent-coral"
+                >
+                  Full process &amp; photo tips
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -217,8 +286,23 @@ function Index() {
         </div>
       </section>
 
-      {/* Pricing Summary */}
+      {/* Formats and pricing */}
       <HomePricingSection />
+
+      {/* Trust row */}
+      <section aria-label="Why Crafty Aura" className="bg-surface-cream py-14">
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+          {TRUST_ITEMS.map(({ icon: Icon, title, text }) => (
+            <div key={title} className="text-center">
+              <span className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-foreground bg-card">
+                <Icon className="h-5 w-5 text-foreground" aria-hidden="true" />
+              </span>
+              <h3 className="mt-3 font-display text-base font-semibold text-foreground">{title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* FAQ */}
       <section aria-labelledby="faq-heading" className="bg-surface-cream py-20">
@@ -229,7 +313,11 @@ function Index() {
           >
             Frequently asked questions
           </h2>
-          <Accordion type="single" collapsible className="mt-10 rounded-2xl border border-border bg-card px-6">
+          <Accordion
+            type="single"
+            collapsible
+            className="mt-10 rounded-2xl border border-border bg-card px-6"
+          >
             {FAQS.map((faq) => (
               <AccordionItem key={faq.id} value={faq.id}>
                 <AccordionTrigger className="text-left font-display text-base font-semibold text-foreground hover:no-underline">
@@ -246,6 +334,30 @@ function Index() {
 
       {/* Hidden until src/content/reviews.ts has entries */}
       <ReviewsSection />
+
+      {/* Ideas for every age */}
+      <section aria-labelledby="ideas-heading" className="bg-background py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <h2
+            id="ideas-heading"
+            className="text-center font-display text-3xl font-bold text-foreground sm:text-4xl"
+          >
+            Personalised coloring books for kids &amp; families
+          </h2>
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {IDEAS.map((idea) => (
+              <div key={idea.title} className="rounded-2xl border border-border bg-card p-6">
+                <h3 className="font-display text-lg font-semibold text-foreground">{idea.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{idea.text}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mx-auto mt-8 max-w-2xl text-center text-xs text-muted-foreground">
+            Note: we don&apos;t make licensed characters (Disney, Marvel, etc.). Crafty Aura books
+            are made from your own photos for personal use.
+          </p>
+        </div>
+      </section>
 
       {/* Closing CTA */}
       <section className="bg-background py-20">
@@ -267,7 +379,7 @@ function Index() {
                 to="/create"
                 className="inline-flex items-center gap-2 rounded-full border-2 border-foreground bg-primary px-8 py-3.5 font-display text-base font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                <span>Create Your Book</span>
+                <span>Start Your Book</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
