@@ -22,17 +22,22 @@ import {
   type UploadedPhoto,
 } from "@/lib/builder-validation";
 import { useCart } from "@/lib/cart-context";
+import { deleteDraft, getDraft, newDraftId, photoToDataUrl, saveDraft } from "@/lib/drafts";
 
 const STEP_LABELS = ["Upload", "Preview", "Checkout"] as const;
 
 type StepNumber = 1 | 2 | 3;
 
 export const Route = createFileRoute("/create")({
-  validateSearch: (search: Record<string, unknown>): { theme?: string } => {
+  validateSearch: (search: Record<string, unknown>): { theme?: string; draft?: string } => {
+    const result: { theme?: string; draft?: string } = {};
     if (typeof search["theme"] === "string" && search["theme"].length > 0) {
-      return { theme: search["theme"] };
+      result.theme = search["theme"];
     }
-    return {};
+    if (typeof search["draft"] === "string" && search["draft"].length > 0) {
+      result.draft = search["draft"];
+    }
+    return result;
   },
   head: () => ({
     meta: [
@@ -56,7 +61,7 @@ export const Route = createFileRoute("/create")({
 });
 
 function CreateBookPage() {
-  const { theme } = Route.useSearch();
+  const { theme, draft } = Route.useSearch();
   const { addItem } = useCart();
 
   const initialSlug = useMemo(() => {
@@ -89,6 +94,90 @@ function CreateBookPage() {
       }
     };
   }, []);
+
+  const draftIdRef = useRef<string | null>(null);
+  const orderedRef = useRef(false);
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const dataUrlCache = useRef<Map<string, string>>(new Map());
+
+  // Restore a saved draft when the page opens with ?draft=...
+  useEffect(() => {
+    if (!draft) return;
+    const saved = getDraft(draft);
+    if (!saved) return;
+    draftIdRef.current = saved.id;
+    setDraftId(saved.id);
+    setSelectedSlug(saved.slug);
+    setFormatId(saved.formatId);
+    setPages(saved.pages);
+    setPhotos(
+      saved.photos.map((photo) => {
+        dataUrlCache.current.set(photo.id, photo.dataUrl);
+        return {
+          id: photo.id,
+          name: photo.name,
+          sizeBytes: photo.sizeBytes,
+          previewUrl: photo.dataUrl,
+        };
+      }),
+    );
+    setCoverTitle(saved.coverTitle);
+    setCoverMessage(saved.coverMessage);
+    setPageNotes(saved.pageNotes);
+    setConsentConfirmed(saved.consentConfirmed);
+    setQuantity(saved.quantity);
+    setStep(saved.photos.length > 0 ? saved.step : 1);
+  }, [draft]);
+
+  // Autosave a draft (this browser only) whenever the customer has photos
+  useEffect(() => {
+    if (photos.length === 0 || orderedRef.current) return;
+    const timer = setTimeout(() => {
+      void (async () => {
+        const id = draftIdRef.current ?? newDraftId();
+        const saved = await Promise.all(
+          photos.map(async (photo) => {
+            let dataUrl = dataUrlCache.current.get(photo.id);
+            if (!dataUrl) {
+              dataUrl = await photoToDataUrl(photo.previewUrl);
+              dataUrlCache.current.set(photo.id, dataUrl);
+            }
+            return { id: photo.id, name: photo.name, sizeBytes: photo.sizeBytes, dataUrl };
+          }),
+        );
+        const ok = saveDraft({
+          id,
+          slug: selectedSlug,
+          formatId,
+          pages,
+          photos: saved,
+          coverTitle,
+          coverMessage,
+          pageNotes,
+          consentConfirmed,
+          quantity,
+          step,
+          updatedAt: new Date().toISOString(),
+        });
+        if (ok && draftIdRef.current !== id) {
+          draftIdRef.current = id;
+          setDraftId(id);
+        }
+      })();
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [
+    photos,
+    selectedSlug,
+    formatId,
+    pages,
+    coverTitle,
+    coverMessage,
+    pageNotes,
+    consentConfirmed,
+    quantity,
+    step,
+  ]);
 
   useEffect(() => {
     if (theme && PRODUCTS.some((p) => p.slug === theme)) {
@@ -182,6 +271,10 @@ function CreateBookPage() {
       pageNotes: pageNotes.trim(),
       photoCount: photos.length,
     });
+    if (draftIdRef.current) {
+      orderedRef.current = true;
+      deleteDraft(draftIdRef.current);
+    }
   }
 
   const pageCount = isSinglePage ? 1 : pages;
@@ -279,6 +372,9 @@ function CreateBookPage() {
                 coverTitle={coverTitle}
                 coverMessage={coverMessage}
                 pageNotes={pageNotes}
+                maxPhotos={maxPhotos}
+                draftId={draftId}
+                onAddPhotos={handleAddPhotos}
                 onBack={() => goTo(1)}
                 onContinue={() => goTo(3)}
               />

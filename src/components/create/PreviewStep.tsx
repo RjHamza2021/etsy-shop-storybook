@@ -1,12 +1,24 @@
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Loader2, RefreshCw } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Gift,
+  Link2,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Share2,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { BookCover } from "@/components/create/BookCover";
 import { Progress } from "@/components/ui/progress";
 import { buildPagePlan } from "@/content/occasion-prompts";
-import { TIMING_RULES } from "@/content/rules";
+import { PHOTO_UPLOAD_RULES, TIMING_RULES } from "@/content/rules";
 import { photoToLineArt } from "@/lib/line-art";
-import type { UploadedPhoto } from "@/lib/builder-validation";
+import { validatePhotoFiles, type UploadedPhoto } from "@/lib/builder-validation";
 
 const GENERATION_MS = 3000;
 
@@ -18,6 +30,9 @@ interface PreviewStepProps {
   coverTitle: string;
   coverMessage: string;
   pageNotes: string;
+  maxPhotos: number;
+  draftId: string | null;
+  onAddPhotos: (files: File[], errors: string[]) => void;
   onBack: () => void;
   onContinue: () => void;
 }
@@ -30,6 +45,9 @@ export function PreviewStep({
   coverTitle,
   coverMessage,
   pageNotes,
+  maxPhotos,
+  draftId,
+  onAddPhotos,
   onBack,
   onContinue,
 }: PreviewStepProps) {
@@ -41,6 +59,34 @@ export function PreviewStep({
   const [viewIndex, setViewIndex] = useState(0); // 0 = cover, 1..N pages, N+1 back cover
   const artRef = useRef(art);
   artRef.current = art;
+  const readyRef = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [addErrors, setAddErrors] = useState<string[]>([]);
+  const [copied, setCopied] = useState(false);
+
+  const saveLink =
+    draftId && typeof window !== "undefined"
+      ? `${window.location.origin}/create?draft=${draftId}`
+      : "";
+
+  function handleMorePhotos(event: React.ChangeEvent<HTMLInputElement>) {
+    const incoming = Array.from(event.target.files ?? []);
+    if (incoming.length === 0) return;
+    const { accepted, errors } = validatePhotoFiles(incoming, photos.length, maxPhotos);
+    setAddErrors(errors);
+    onAddPhotos(accepted, errors);
+    event.target.value = "";
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(saveLink);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // clipboard blocked: the link is still visible to copy by hand
+    }
+  }
 
   const plan = useMemo(
     () => buildPagePlan(occasionSlug, pageCount, photos.length, pageNotes),
@@ -52,6 +98,20 @@ export function PreviewStep({
   // Simulated AI generation: runs the line-art effect on every photo while a timer fills the bar.
   useEffect(() => {
     let cancelled = false;
+    if (readyRef.current) {
+      // Photos were added after the first run: only process the new ones.
+      const missing = photos.filter((photo) => !artRef.current[`${photo.id}:0`]);
+      void Promise.all(
+        missing.map(
+          async (photo) => [`${photo.id}:0`, await photoToLineArt(photo.previewUrl, 0)] as const,
+        ),
+      ).then((entries) => {
+        if (!cancelled) setArt((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     const started = Date.now();
     const tick = setInterval(() => {
       setProgress(Math.min(95, ((Date.now() - started) / GENERATION_MS) * 100));
@@ -68,6 +128,7 @@ export function PreviewStep({
         if (cancelled) return;
         setArt(Object.fromEntries(entries));
         setProgress(100);
+        readyRef.current = true;
         setReady(true);
       })
       .catch(() => {
@@ -237,6 +298,84 @@ export function PreviewStep({
           </li>
         ))}
       </ul>
+
+      <div className="flex flex-col items-start gap-4 rounded-2xl border border-border bg-surface-cream p-5 sm:flex-row sm:items-center">
+        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-foreground bg-card">
+          <Gift className="h-5 w-5 text-foreground" aria-hidden="true" />
+        </span>
+        <div>
+          <h3 className="font-display text-lg font-bold text-foreground">
+            How&apos;s the book looking?
+          </h3>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            The more photos, the better the book! You can add up to {maxPhotos} photos for more
+            variety across your {pageCount} {pageCount === 1 ? "page" : "pages"}.
+          </p>
+        </div>
+      </div>
+
+      <div className="text-center">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={PHOTO_UPLOAD_RULES.acceptedMimeTypes.join(",")}
+          multiple
+          className="sr-only"
+          aria-label="Add more photos"
+          onChange={handleMorePhotos}
+        />
+        <button
+          type="button"
+          disabled={photos.length >= maxPhotos}
+          onClick={() => fileInputRef.current?.click()}
+          className="inline-flex items-center gap-2 rounded-full border-2 border-foreground bg-primary px-6 py-2.5 font-display text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          {photos.length >= maxPhotos ? "Maximum photos reached" : "Add more photos"}
+        </button>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {photos.length} of {maxPhotos} photos · New photos are added to the back of your book
+        </p>
+        {addErrors.length > 0 && (
+          <ul role="alert" className="mt-2 text-xs font-semibold text-destructive">
+            {addErrors.map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {saveLink && (
+        <div className="mx-auto max-w-xl rounded-2xl border border-border bg-surface-cream p-5 text-center">
+          <h3 className="inline-flex items-center gap-2 font-display text-base font-bold text-foreground">
+            <Share2 className="h-4 w-4" aria-hidden="true" /> Save for later
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Copy the link to save your book and come back to order it later.
+          </p>
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-border bg-card p-2">
+            <Link2 className="ml-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <input
+              readOnly
+              value={saveLink}
+              aria-label="Link to your saved book"
+              className="min-w-0 flex-1 bg-transparent text-xs text-foreground focus-visible:outline-none"
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            <button
+              type="button"
+              onClick={() => void copyLink()}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:border-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" /> {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Demo: the link works in this browser only. Live saving across devices comes with the
+            store plugin.
+          </p>
+        </div>
+      )}
 
       <div className="rounded-2xl border border-border bg-surface-cream p-5 text-sm text-muted-foreground">
         <p className="font-semibold text-foreground">This is a demo preview.</p>

@@ -6,7 +6,7 @@ import sampleBefore from "@/assets/sample-before.png";
 import { BrandFlower } from "@/components/BrandFlower";
 import { HomePricingSection } from "@/components/HomePricingSection";
 import { BeforeAfterSlider } from "@/components/home/BeforeAfterSlider";
-import { OrderJourneyDemo } from "@/components/home/OrderJourneyDemo";
+import { ContinueWhereYouLeftOff } from "@/components/home/ContinueWhereYouLeftOff";
 import { ReviewsSection } from "@/components/ReviewsSection";
 import {
   Accordion,
@@ -173,6 +173,9 @@ function Index() {
         </div>
       </section>
 
+      {/* Saved drafts (shown only if this browser has any) */}
+      <ContinueWhereYouLeftOff />
+
       {/* See the magic: slider + 3 steps */}
       <section
         id="how-it-works"
@@ -231,9 +234,6 @@ function Index() {
           </div>
         </div>
       </section>
-
-      {/* Interactive demo of the full order journey (simulated) */}
-      <OrderJourneyDemo />
 
       {/* Occasion Tiles */}
       <section aria-labelledby="occasions-heading" className="bg-surface-cream py-20">
