@@ -1,5 +1,5 @@
+import { Link } from "@tanstack/react-router";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { useState } from "react";
 
 import {
   Sheet,
@@ -9,7 +9,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { FORMAT_OPTIONS, TIMING_RULES, formatUsd } from "@/content/rules";
-import { submitOrder, type SubmitOrderResult } from "@/lib/api";
 import { useCart } from "@/lib/cart-context";
 
 function getFormatLabel(formatId: string): string {
@@ -19,31 +18,9 @@ function getFormatLabel(formatId: string): string {
 export function CartDrawer() {
   const { items, isOpen, setCartOpen, updateQuantity, removeItem, subtotalUsd, totalCount } =
     useCart();
-  const [submitting, setSubmitting] = useState(false);
-  const [checkoutResult, setCheckoutResult] = useState<SubmitOrderResult | null>(null);
-
-  async function handleCheckout() {
-    if (items.length === 0 || submitting) return;
-    setSubmitting(true);
-    try {
-      const result = await submitOrder({
-        items: items.map(({ id: _id, ...lineItem }) => lineItem),
-        consentConfirmed: true,
-      });
-      setCheckoutResult(result);
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   return (
-    <Sheet
-      open={isOpen}
-      onOpenChange={(open) => {
-        setCartOpen(open);
-        if (!open) setCheckoutResult(null);
-      }}
-    >
+    <Sheet open={isOpen} onOpenChange={setCartOpen}>
       <SheetContent side="right" className="flex w-full flex-col bg-background sm:max-w-md">
         <SheetHeader className="border-b border-border pb-4 text-left">
           <SheetTitle className="flex items-center gap-2 font-display text-2xl text-foreground">
@@ -69,10 +46,7 @@ export function CartDrawer() {
           ) : (
             <ul className="space-y-4">
               {items.map((item) => (
-                <li
-                  key={item.id}
-                  className="rounded-2xl border border-border bg-card p-4"
-                >
+                <li key={item.id} className="rounded-2xl border border-border bg-card p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="font-display text-base font-semibold text-foreground">
@@ -141,26 +115,13 @@ export function CartDrawer() {
               </span>
             </div>
 
-            {checkoutResult && (
-              <div
-                role="status"
-                className="mt-3 rounded-xl border border-foreground/30 bg-surface-cream p-3 text-xs text-foreground"
-              >
-                <p className="font-semibold">{checkoutResult.message}</p>
-                <p className="mt-0.5 text-muted-foreground">
-                  Draft reference: {checkoutResult.referenceId}
-                </p>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={handleCheckout}
-              disabled={submitting}
-              className="mt-4 inline-flex w-full items-center justify-center rounded-full border-2 border-foreground bg-primary px-6 py-3 font-display text-base font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            <Link
+              to="/checkout"
+              onClick={() => setCartOpen(false)}
+              className="mt-4 inline-flex w-full items-center justify-center rounded-full border-2 border-foreground bg-primary px-6 py-3 font-display text-base font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              {submitting ? "Preparing draft..." : "Checkout coming soon"}
-            </button>
+              Go to checkout
+            </Link>
           </div>
         )}
       </SheetContent>
