@@ -38,6 +38,7 @@ interface PreviewStepProps {
   onCoverTitleChange: (title: string) => void;
   onCoverPhotosChange: (ids: string[]) => void;
   pageNotes: string;
+  customPrompt: string;
   maxPhotos: number;
   draftId: string | null;
   onAddPhotos: (files: File[], errors: string[]) => void;
@@ -56,6 +57,7 @@ export function PreviewStep({
   onCoverTitleChange,
   onCoverPhotosChange,
   pageNotes,
+  customPrompt,
   maxPhotos,
   draftId,
   onAddPhotos,
@@ -100,8 +102,8 @@ export function PreviewStep({
   }
 
   const plan = useMemo(
-    () => buildPagePlan(occasionSlug, pageCount, photos.length, pageNotes),
-    [occasionSlug, pageCount, photos.length, pageNotes],
+    () => buildPagePlan(occasionSlug, pageCount, photos.length, pageNotes, customPrompt),
+    [occasionSlug, pageCount, photos.length, pageNotes, customPrompt],
   );
   const title = coverTitle.trim();
   const coverUrls = (() => {
@@ -485,6 +487,9 @@ export function PreviewStep({
         selectedIds={coverPhotoIds}
         onOpenChange={setCoverOpen}
         onSave={onCoverPhotosChange}
+        onAddPhotos={() => fileInputRef.current?.click()}
+        canAddPhotos={photos.length < maxPhotos}
+        uploadErrors={addErrors}
       />
     </div>
   );

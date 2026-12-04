@@ -12,6 +12,9 @@ export interface OccasionPrompt {
 export const PROMPT_STYLE_RULES =
   "Clean black-and-white coloring book line art, bold even outlines, white background, no shading or grey fill, keep the real faces and features recognisable, US Letter portrait page.";
 
+export const CUSTOM_OCCASION_SLUG = "custom-occasion";
+export const CUSTOM_OCCASION_NAME = "Custom Occasion";
+
 export const OCCASION_PROMPTS: Readonly<Record<string, OccasionPrompt>> = {
   birthday: {
     basePrompt: "Turn the photo into a birthday coloring page",
@@ -141,17 +144,22 @@ export function buildPagePlan(
   pageCount: number,
   photoCount: number,
   notes: string,
+  customPrompt = "",
 ): PagePlan[] {
-  const entry = OCCASION_PROMPTS[slug] ?? OCCASION_PROMPTS["photo-to-coloring-book"]!;
+  const entry = OCCASION_PROMPTS[slug] ?? OCCASION_PROMPTS["photo-to-coloring-book"];
+  if (!entry) return [];
   const safePhotos = Math.max(1, photoCount);
   return Array.from({ length: pageCount }, (_, index) => {
-    const scene = entry.scenes[index % entry.scenes.length] ?? entry.scenes[0]!;
+    const isCustom = slug === CUSTOM_OCCASION_SLUG && customPrompt.trim().length > 0;
+    const scene = isCustom
+      ? customPrompt.trim()
+      : (entry.scenes[index % entry.scenes.length] ?? "Faithful line-art version of the photo");
     const extra = notes.trim() ? ` Customer notes: ${notes.trim()}.` : "";
     return {
       pageNumber: index + 1,
       photoIndex: index % safePhotos,
       scene,
-      prompt: `${entry.basePrompt}. Scene: ${scene}. ${PROMPT_STYLE_RULES}${extra}`,
+      prompt: `${isCustom ? "Turn the photo into a custom occasion coloring page" : entry.basePrompt}. Scene: ${scene}. ${PROMPT_STYLE_RULES}${extra}`,
     };
   });
 }

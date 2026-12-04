@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,4 +28,8 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
+
+- Keep custom occasion prompts separate from page notes in builder drafts and pass them into the shared page planner; merge them into order notes only at the existing frontend cart boundary to retain the demo order contract.
+- Keep cover photo edits in dialog-local state until Save cover; cancellation must leave the preview and saved draft unchanged.

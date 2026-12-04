@@ -2,6 +2,9 @@ import { ArrowRight } from "lucide-react";
 
 import { BuilderStepDetails } from "@/components/builder/BuilderStepDetails";
 import { BuilderStepUpload } from "@/components/builder/BuilderStepUpload";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { CUSTOM_OCCASION_SLUG } from "@/content/occasion-prompts";
 import { PRODUCTS } from "@/content/products";
 import {
   FORMAT_OPTIONS,
@@ -17,6 +20,8 @@ import { getUnitPriceForSelection, type UploadedPhoto } from "@/lib/builder-vali
 interface UploadStepProps {
   selectedSlug: string;
   onSelectSlug: (slug: string) => void;
+  customPrompt: string;
+  onCustomPromptChange: (prompt: string) => void;
   isSinglePage: boolean;
   formatId: FormatId;
   onSelectFormat: (id: FormatId) => void;
@@ -97,7 +102,38 @@ export function UploadStep(props: UploadStepProps) {
               </button>
             );
           })}
+          <Button
+            type="button"
+            variant="outline"
+            aria-pressed={selectedSlug === CUSTOM_OCCASION_SLUG}
+            onClick={() => props.onSelectSlug(CUSTOM_OCCASION_SLUG)}
+            className={`h-auto min-h-16 whitespace-normal border-2 px-4 py-3 text-left font-display ${
+              selectedSlug === CUSTOM_OCCASION_SLUG
+                ? "border-foreground bg-surface-cream"
+                : "border-border bg-background"
+            }`}
+          >
+            · Add your own prompt/occasion
+          </Button>
         </div>
+        {selectedSlug === CUSTOM_OCCASION_SLUG && (
+          <div className="mt-5 space-y-2">
+            <label
+              htmlFor="custom-occasion-prompt"
+              className="text-sm font-semibold text-foreground"
+            >
+              Your occasion prompt
+            </label>
+            <Textarea
+              id="custom-occasion-prompt"
+              value={props.customPrompt}
+              onChange={(event) => props.onCustomPromptChange(event.target.value)}
+              placeholder="A graduation celebration with a cap, diploma, and flowers…"
+              className="min-h-28 bg-background"
+              required
+            />
+          </div>
+        )}
       </section>
 
       <section className="rounded-3xl border border-border bg-card p-5 sm:p-7">

@@ -1,0 +1,3 @@
+- [x] Add four-position cover photo selection in Preview.
+- [x] Add a custom occasion prompt and retain it through preview, drafts, and cart.
+- [x] Verify both flows on desktop and mobile.

@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, ImagePlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import {
@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import type { UploadedPhoto } from "@/lib/builder-validation";
 
 const TITLE_MAX = 60;
@@ -77,6 +78,9 @@ interface EditCoverDialogProps {
   selectedIds: readonly string[];
   onOpenChange: (open: boolean) => void;
   onSave: (ids: string[]) => void;
+  onAddPhotos: () => void;
+  canAddPhotos: boolean;
+  uploadErrors: readonly string[];
 }
 
 export function EditCoverDialog({
@@ -85,23 +89,41 @@ export function EditCoverDialog({
   selectedIds,
   onOpenChange,
   onSave,
+  onAddPhotos,
+  canAddPhotos,
+  uploadErrors,
 }: EditCoverDialogProps) {
   const [draft, setDraft] = useState<string[]>([...selectedIds]);
+  const [activeSlot, setActiveSlot] = useState<number | null>(null);
+  const firstPhotoId = photos[0]?.id;
   useEffect(() => {
-    if (open) setDraft([...selectedIds]);
-  }, [open, selectedIds]);
+    if (open) {
+      setDraft(selectedIds.length > 0 ? [...selectedIds] : firstPhotoId ? [firstPhotoId] : []);
+      setActiveSlot(null);
+    }
+  }, [open, selectedIds, firstPhotoId]);
 
-  function toggle(id: string) {
+  function choosePhoto(id: string) {
+    if (activeSlot === null) return;
     setDraft((prev) => {
-      if (prev.includes(id)) return prev.filter((item) => item !== id);
-      if (prev.length >= COVER_PHOTO_MAX) return prev;
-      return [...prev, id];
+      const next = [...prev];
+      const previousSlot = next.indexOf(id);
+      const replaced = next[activeSlot];
+      if (previousSlot >= 0 && previousSlot !== activeSlot) {
+        next[previousSlot] = replaced ?? "";
+      }
+      next[activeSlot] = id;
+      return next;
     });
+    setActiveSlot(null);
   }
+
+  const selectedCount = draft.filter(Boolean).length;
+  const slotLabels = ["Top left", "Top right", "Bottom left", "Bottom right"];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[90dvh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-display">Design your cover</DialogTitle>
           <DialogDescription>
@@ -109,50 +131,114 @@ export function EditCoverDialog({
             collage.
           </DialogDescription>
         </DialogHeader>
-        <ul className="grid max-h-72 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
-          {photos.map((photo) => {
-            const order = draft.indexOf(photo.id);
-            const selected = order >= 0;
+        <div className="grid grid-cols-2 gap-2">
+          {slotLabels.map((label, index) => {
+            const photo = photos.find((item) => item.id === draft[index]);
             return (
-              <li key={photo.id}>
-                <button
+              <div key={label} className="relative min-w-0">
+                <Button
                   type="button"
-                  aria-pressed={selected}
-                  aria-label={`${selected ? "Remove" : "Use"} ${photo.name} on the cover`}
-                  onClick={() => toggle(photo.id)}
-                  className={`relative block aspect-square w-full overflow-hidden rounded-xl border-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                    selected ? "border-foreground" : "border-border"
+                  variant="outline"
+                  aria-label={`${photo ? "Change" : "Add"} ${label.toLowerCase()} cover photo`}
+                  aria-pressed={activeSlot === index}
+                  onClick={() => setActiveSlot(index)}
+                  className={`relative flex aspect-[4/3] h-auto w-full flex-col overflow-hidden border-2 p-0 ${
+                    activeSlot === index ? "border-foreground" : "border-dashed border-border"
                   }`}
                 >
-                  <img src={photo.previewUrl} alt="" className="h-full w-full object-cover" />
-                  {selected && (
-                    <span className="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-foreground bg-primary text-xs font-bold text-primary-foreground">
-                      {order + 1}
-                    </span>
+                  {photo ? (
+                    <>
+                      <img
+                        src={photo.previewUrl}
+                        alt={photo.name}
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                      <span className="absolute inset-x-0 bottom-0 bg-card/95 py-1 text-xs text-foreground">
+                        {label}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <ImagePlus aria-hidden="true" className="text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground">{label}</span>
+                    </>
                   )}
-                </button>
-              </li>
+                </Button>
+                {photo && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    title={`Remove ${label.toLowerCase()} photo`}
+                    aria-label={`Remove ${label.toLowerCase()} cover photo`}
+                    className="absolute right-1 top-1 h-7 w-7"
+                    onClick={() =>
+                      setDraft((prev) => prev.map((id, slot) => (slot === index ? "" : id)))
+                    }
+                  >
+                    <X aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
             );
           })}
-        </ul>
+        </div>
+        {activeSlot !== null && (
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-foreground">{slotLabels[activeSlot]} photo</p>
+            <ul className="grid max-h-40 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
+              {photos.map((photo) => (
+                <li key={photo.id}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-label={`Use ${photo.name} on the cover`}
+                    onClick={() => choosePhoto(photo.id)}
+                    className="relative aspect-square h-auto w-full overflow-hidden p-0"
+                  >
+                    <img
+                      src={photo.previewUrl}
+                      alt={photo.name}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <Button type="button" variant="outline" onClick={onAddPhotos} disabled={!canAddPhotos}>
+          <ImagePlus aria-hidden="true" />{" "}
+          {canAddPhotos ? "Upload another photo" : "Maximum photos reached"}
+        </Button>
+        {uploadErrors.length > 0 && (
+          <p role="alert" className="text-sm text-destructive">
+            {uploadErrors.join(" ")}
+          </p>
+        )}
         <p className="text-center text-xs text-muted-foreground">
-          {draft.length}/{COVER_PHOTO_MAX} photos selected
+          {selectedCount}/{COVER_PHOTO_MAX} photos selected
         </p>
         <DialogFooter className="gap-2">
-          <button type="button" className={secondaryButton} onClick={() => onOpenChange(false)}>
-            Cancel
-          </button>
-          <button
+          <Button
             type="button"
-            disabled={draft.length === 0}
+            variant="outline"
+            className={secondaryButton}
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            disabled={selectedCount === 0}
             className={`${primaryButton} inline-flex items-center gap-1.5`}
             onClick={() => {
-              onSave(draft);
+              onSave(draft.filter(Boolean));
               onOpenChange(false);
             }}
           >
             <Check className="h-4 w-4" aria-hidden="true" /> Save cover
-          </button>
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

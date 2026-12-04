@@ -21,6 +21,7 @@ export interface BookDraft {
   coverMessage: string;
   coverPhotoIds?: string[];
   pageNotes: string;
+  customPrompt?: string;
   consentConfirmed: boolean;
   quantity: number;
   step: 1 | 2 | 3;

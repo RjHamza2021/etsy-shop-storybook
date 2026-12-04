@@ -6,6 +6,7 @@ import { CheckoutStep } from "@/components/create/CheckoutStep";
 import { PreviewStep } from "@/components/create/PreviewStep";
 import { UploadStep } from "@/components/create/UploadStep";
 import { PRODUCTS } from "@/content/products";
+import { CUSTOM_OCCASION_NAME, CUSTOM_OCCASION_SLUG } from "@/content/occasion-prompts";
 import {
   BOOK_SPECS,
   FORMAT_OPTIONS,
@@ -65,7 +66,7 @@ function CreateBookPage() {
   const { addItem } = useCart();
 
   const initialSlug = useMemo(() => {
-    if (theme && PRODUCTS.some((p) => p.slug === theme)) {
+    if (theme && (theme === CUSTOM_OCCASION_SLUG || PRODUCTS.some((p) => p.slug === theme))) {
       return theme;
     }
     return PRODUCTS[0]?.slug ?? "birthday";
@@ -81,6 +82,7 @@ function CreateBookPage() {
   const [coverPhotoIds, setCoverPhotoIds] = useState<string[]>([]);
   const [coverMessage, setCoverMessage] = useState("");
   const [pageNotes, setPageNotes] = useState("");
+  const [customPrompt, setCustomPrompt] = useState("");
   const [consentConfirmed, setConsentConfirmed] = useState(false);
   const [detailsError, setDetailsError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -126,6 +128,7 @@ function CreateBookPage() {
     setCoverPhotoIds(saved.coverPhotoIds ?? []);
     setCoverMessage(saved.coverMessage);
     setPageNotes(saved.pageNotes);
+    setCustomPrompt(saved.customPrompt ?? "");
     setConsentConfirmed(saved.consentConfirmed);
     setQuantity(saved.quantity);
     setStep(saved.photos.length > 0 ? saved.step : 1);
@@ -157,6 +160,7 @@ function CreateBookPage() {
           coverMessage,
           coverPhotoIds,
           pageNotes,
+          customPrompt,
           consentConfirmed,
           quantity,
           step,
@@ -178,18 +182,23 @@ function CreateBookPage() {
     coverMessage,
     coverPhotoIds,
     pageNotes,
+    customPrompt,
     consentConfirmed,
     quantity,
     step,
   ]);
 
   useEffect(() => {
-    if (theme && PRODUCTS.some((p) => p.slug === theme)) {
+    if (theme && (theme === CUSTOM_OCCASION_SLUG || PRODUCTS.some((p) => p.slug === theme))) {
       setSelectedSlug(theme);
     }
   }, [theme]);
 
-  const selectedProduct = PRODUCTS.find((p) => p.slug === selectedSlug) ?? PRODUCTS[0]!;
+  const selectedProduct =
+    selectedSlug === CUSTOM_OCCASION_SLUG
+      ? { slug: CUSTOM_OCCASION_SLUG, name: CUSTOM_OCCASION_NAME, isSinglePage: false }
+      : (PRODUCTS.find((p) => p.slug === selectedSlug) ??
+        PRODUCTS[0] ?? { slug: "birthday", name: "Birthday", isSinglePage: false });
   const isSinglePage = Boolean(selectedProduct.isSinglePage);
   const maxPhotos = isSinglePage ? 1 : PHOTO_UPLOAD_RULES.maxPhotos;
   const allowedPages = getAllowedPagesForFormat(formatId);
@@ -242,6 +251,10 @@ function CreateBookPage() {
   }
 
   function handleCreatePreview() {
+    if (selectedSlug === CUSTOM_OCCASION_SLUG && !customPrompt.trim()) {
+      setDetailsError("Please enter your occasion prompt before continuing.");
+      return;
+    }
     if (photos.length === 0) {
       setUploadErrors(["Please upload at least 1 photo to continue."]);
       return;
@@ -275,7 +288,14 @@ function CreateBookPage() {
       unitPriceUsd,
       coverTitle: coverTitle.trim(),
       coverMessage: coverMessage.trim(),
-      pageNotes: pageNotes.trim(),
+      pageNotes: [
+        selectedSlug === CUSTOM_OCCASION_SLUG
+          ? `Custom occasion prompt: ${customPrompt.trim()}`
+          : "",
+        pageNotes.trim(),
+      ]
+        .filter(Boolean)
+        .join("\n"),
       photoCount: photos.length,
     });
     if (draftIdRef.current) {
@@ -349,6 +369,11 @@ function CreateBookPage() {
             <UploadStep
               selectedSlug={selectedProduct.slug}
               onSelectSlug={handleSelectTheme}
+              customPrompt={customPrompt}
+              onCustomPromptChange={(value) => {
+                setCustomPrompt(value);
+                setDetailsError(null);
+              }}
               isSinglePage={isSinglePage}
               formatId={formatId}
               onSelectFormat={handleSelectFormat}
@@ -390,6 +415,7 @@ function CreateBookPage() {
                 onCoverTitleChange={setCoverTitle}
                 onCoverPhotosChange={setCoverPhotoIds}
                 pageNotes={pageNotes}
+                customPrompt={customPrompt}
                 maxPhotos={maxPhotos}
                 draftId={draftId}
                 onAddPhotos={handleAddPhotos}
