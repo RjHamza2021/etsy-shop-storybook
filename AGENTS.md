@@ -33,3 +33,4 @@ use the editor.
 
 - Keep custom occasion prompts separate from page notes in builder drafts and pass them into the shared page planner; merge them into order notes only at the existing frontend cart boundary to retain the demo order contract.
 - Keep cover photo edits in dialog-local state until Save cover; cancellation must leave the preview and saved draft unchanged.
+- Use a shared custom-occasion tile on occasion discovery grids, linking to the builder with the shared custom slug so both entry points stay consistent.

@@ -4,6 +4,7 @@ import { ArrowRight, BadgeCheck, Printer, ShieldCheck, Truck } from "lucide-reac
 import sampleAfter from "@/assets/sample-after.png";
 import sampleBefore from "@/assets/sample-before.png";
 import { BrandFlower } from "@/components/BrandFlower";
+import { CustomOccasionTile } from "@/components/CustomOccasionTile";
 import { HomePricingSection } from "@/components/HomePricingSection";
 import { BeforeAfterSlider } from "@/components/home/BeforeAfterSlider";
 import { ContinueWhereYouLeftOff } from "@/components/home/ContinueWhereYouLeftOff";
@@ -282,6 +283,7 @@ function Index() {
                 </span>
               </Link>
             ))}
+            <CustomOccasionTile />
           </div>
         </div>
       </section>

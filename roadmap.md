@@ -1,3 +1,5 @@
 - [x] Add four-position cover photo selection in Preview.
 - [x] Add a custom occasion prompt and retain it through preview, drafts, and cart.
 - [x] Verify both flows on desktop and mobile.
+- [x] Add the custom occasion option to homepage and all-occasions grids.
+- [x] Verify both links open the custom prompt builder on desktop and mobile.

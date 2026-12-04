@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 
 import { BrandFlower } from "@/components/BrandFlower";
+import { CustomOccasionTile } from "@/components/CustomOccasionTile";
 import { PRODUCTS } from "@/content/products";
 import { BOOK_SPECS, TIMING_RULES, formatUsd } from "@/content/rules";
 
@@ -93,6 +94,7 @@ function OccasionsIndexPage() {
                 </div>
               </article>
             ))}
+            <CustomOccasionTile headingLevel="h2" />
           </div>
 
           <p className="mt-8 text-center text-xs text-muted-foreground">
