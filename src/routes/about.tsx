@@ -108,9 +108,9 @@ function AboutPage() {
             afternoon or is wrapped up as a heartfelt gift.
           </p>
           <p>
-            Crafty Aura began on Etsy, creating custom keepsakes for customers who wanted something
-            truly personal. Our coloring books grow from the same idea: your story, made into
-            something you can hold.
+            Crafty Aura began with custom keepsakes for customers who wanted something truly
+            personal. Our coloring books grow from the same idea: your story, made into something
+            you can hold.
           </p>
         </div>
       </section>
