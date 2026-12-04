@@ -19,7 +19,7 @@ interface CheckoutStepProps {
   quantity: number;
   unitPriceUsd: number;
   totalPriceUsd: number;
-  coverPhotoUrl: string | undefined;
+  coverPhotoUrls: readonly string[];
   coverTitle: string;
   coverMessage: string;
   onQuantityChange: (next: number) => void;
@@ -35,7 +35,7 @@ export function CheckoutStep({
   quantity,
   unitPriceUsd,
   totalPriceUsd,
-  coverPhotoUrl,
+  coverPhotoUrls,
   coverTitle,
   coverMessage,
   onQuantityChange,
@@ -142,11 +142,7 @@ export function CheckoutStep({
       </div>
 
       <div className="mx-auto aspect-[8.5/11] w-full max-w-xs overflow-hidden rounded-2xl border-2 border-foreground shadow-sm">
-        <BookCover
-          photoUrl={coverPhotoUrl}
-          title={coverTitle.trim() || `${occasionName} Coloring Book`}
-          message={coverMessage}
-        />
+        <BookCover photoUrls={coverPhotoUrls} title={coverTitle.trim()} message={coverMessage} />
       </div>
 
       <div className="mx-auto max-w-lg space-y-3 text-center">

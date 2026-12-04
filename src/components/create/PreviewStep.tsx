@@ -3,8 +3,11 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Check,
   Copy,
   Gift,
+  Pencil,
+  Tag,
   Link2,
   Loader2,
   Plus,
@@ -14,6 +17,8 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { BookCover } from "@/components/create/BookCover";
+import { EditCoverDialog, EditTitleDialog } from "@/components/create/CoverDialogs";
+import { PROMO_COUPON, getBannerCopy } from "@/content/promo";
 import { Progress } from "@/components/ui/progress";
 import { buildPagePlan } from "@/content/occasion-prompts";
 import { PHOTO_UPLOAD_RULES, TIMING_RULES } from "@/content/rules";
@@ -29,6 +34,9 @@ interface PreviewStepProps {
   pageCount: number;
   coverTitle: string;
   coverMessage: string;
+  coverPhotoIds: readonly string[];
+  onCoverTitleChange: (title: string) => void;
+  onCoverPhotosChange: (ids: string[]) => void;
   pageNotes: string;
   maxPhotos: number;
   draftId: string | null;
@@ -44,6 +52,9 @@ export function PreviewStep({
   pageCount,
   coverTitle,
   coverMessage,
+  coverPhotoIds,
+  onCoverTitleChange,
+  onCoverPhotosChange,
   pageNotes,
   maxPhotos,
   draftId,
@@ -92,7 +103,29 @@ export function PreviewStep({
     () => buildPagePlan(occasionSlug, pageCount, photos.length, pageNotes),
     [occasionSlug, pageCount, photos.length, pageNotes],
   );
-  const title = coverTitle.trim() || `${occasionName} Coloring Book`;
+  const title = coverTitle.trim();
+  const coverUrls = (() => {
+    const chosen = coverPhotoIds
+      .map((id) => photos.find((photo) => photo.id === id)?.previewUrl)
+      .filter((url): url is string => Boolean(url));
+    if (chosen.length > 0) return chosen;
+    const first = photos[0]?.previewUrl;
+    return first ? [first] : [];
+  })();
+  const [titleOpen, setTitleOpen] = useState(false);
+  const [coverOpen, setCoverOpen] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
+  const banner = getBannerCopy(occasionSlug, occasionName, maxPhotos, pageCount);
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(PROMO_COUPON.code);
+      setCodeCopied(true);
+      setTimeout(() => setCodeCopied(false), 2000);
+    } catch {
+      // clipboard blocked: the code is still visible
+    }
+  }
   const lastView = pageCount + 1;
 
   // Simulated AI generation: runs the line-art effect on every photo while a timer fills the bar.
@@ -198,7 +231,7 @@ export function PreviewStep({
       <div className="mx-auto w-full max-w-sm">
         <div className="relative aspect-[8.5/11] overflow-hidden rounded-2xl border-2 border-foreground bg-card shadow-sm">
           {viewIndex === 0 && (
-            <BookCover photoUrl={photos[0]?.previewUrl} title={title} message={coverMessage} />
+            <BookCover photoUrls={coverUrls} title={title} message={coverMessage} />
           )}
           {current && (
             <>
@@ -249,6 +282,29 @@ export function PreviewStep({
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card p-3">
+          <p className="min-w-0 truncate text-sm text-foreground">
+            <span className="text-muted-foreground">Title: </span>
+            <span className="font-semibold uppercase">{title || "No title"}</span>
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setTitleOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground bg-primary px-4 py-1.5 font-display text-xs font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit title
+            </button>
+            <button
+              type="button"
+              onClick={() => setCoverOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-4 py-1.5 font-display text-xs font-semibold text-foreground hover:border-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Edit cover
+            </button>
+          </div>
         </div>
 
         {current && (
@@ -307,11 +363,25 @@ export function PreviewStep({
           <h3 className="font-display text-lg font-bold text-foreground">
             How&apos;s the book looking?
           </h3>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            The more photos, the better the book! You can add up to {maxPhotos} photos for more
-            variety across your {pageCount} {pageCount === 1 ? "page" : "pages"}.
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{banner.body}</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Plus, use code <strong className="text-foreground">{PROMO_COUPON.code}</strong> for{" "}
+            {PROMO_COUPON.percentOff}% off your order!
           </p>
         </div>
+        <button
+          type="button"
+          onClick={() => void copyCode()}
+          aria-label={`Copy coupon code ${PROMO_COUPON.code}`}
+          className="inline-flex shrink-0 items-center gap-2 rounded-full border-2 border-foreground bg-primary px-5 py-2.5 font-display text-sm font-bold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:ml-auto"
+        >
+          {codeCopied ? (
+            <Check className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Tag className="h-4 w-4" aria-hidden="true" />
+          )}
+          {codeCopied ? "Copied" : PROMO_COUPON.code}
+        </button>
       </div>
 
       <div className="text-center">
@@ -403,6 +473,19 @@ export function PreviewStep({
           Continue to checkout <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
+      <EditTitleDialog
+        open={titleOpen}
+        title={coverTitle}
+        onOpenChange={setTitleOpen}
+        onSave={onCoverTitleChange}
+      />
+      <EditCoverDialog
+        open={coverOpen}
+        photos={photos}
+        selectedIds={coverPhotoIds}
+        onOpenChange={setCoverOpen}
+        onSave={onCoverPhotosChange}
+      />
     </div>
   );
 }

@@ -78,6 +78,7 @@ function CreateBookPage() {
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
   const [coverTitle, setCoverTitle] = useState("");
+  const [coverPhotoIds, setCoverPhotoIds] = useState<string[]>([]);
   const [coverMessage, setCoverMessage] = useState("");
   const [pageNotes, setPageNotes] = useState("");
   const [consentConfirmed, setConsentConfirmed] = useState(false);
@@ -122,6 +123,7 @@ function CreateBookPage() {
       }),
     );
     setCoverTitle(saved.coverTitle);
+    setCoverPhotoIds(saved.coverPhotoIds ?? []);
     setCoverMessage(saved.coverMessage);
     setPageNotes(saved.pageNotes);
     setConsentConfirmed(saved.consentConfirmed);
@@ -153,6 +155,7 @@ function CreateBookPage() {
           photos: saved,
           coverTitle,
           coverMessage,
+          coverPhotoIds,
           pageNotes,
           consentConfirmed,
           quantity,
@@ -173,6 +176,7 @@ function CreateBookPage() {
     pages,
     coverTitle,
     coverMessage,
+    coverPhotoIds,
     pageNotes,
     consentConfirmed,
     quantity,
@@ -249,6 +253,9 @@ function CreateBookPage() {
     }
     setDetailsError(null);
     setUploadErrors([]);
+    if (!coverTitle.trim()) {
+      setCoverTitle(`${selectedProduct.name} Coloring Book`);
+    }
     setStep(2);
     window.scrollTo({ top: 0 });
   }
@@ -278,6 +285,14 @@ function CreateBookPage() {
   }
 
   const pageCount = isSinglePage ? 1 : pages;
+  const coverUrls = (() => {
+    const chosen = coverPhotoIds
+      .map((id) => photos.find((photo) => photo.id === id)?.previewUrl)
+      .filter((url): url is string => Boolean(url));
+    if (chosen.length > 0) return chosen;
+    const first = photos[0]?.previewUrl;
+    return first ? [first] : [];
+  })();
 
   return (
     <section className="bg-background py-10 sm:py-14">
@@ -371,6 +386,9 @@ function CreateBookPage() {
                 pageCount={pageCount}
                 coverTitle={coverTitle}
                 coverMessage={coverMessage}
+                coverPhotoIds={coverPhotoIds}
+                onCoverTitleChange={setCoverTitle}
+                onCoverPhotosChange={setCoverPhotoIds}
                 pageNotes={pageNotes}
                 maxPhotos={maxPhotos}
                 draftId={draftId}
@@ -391,7 +409,7 @@ function CreateBookPage() {
                 quantity={quantity}
                 unitPriceUsd={unitPriceUsd}
                 totalPriceUsd={totalPriceUsd}
-                coverPhotoUrl={photos[0]?.previewUrl}
+                coverPhotoUrls={coverUrls}
                 coverTitle={coverTitle}
                 coverMessage={coverMessage}
                 onQuantityChange={setQuantity}

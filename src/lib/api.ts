@@ -59,3 +59,23 @@ export async function submitOrder(payload: SubmitOrderPayload): Promise<SubmitOr
     referenceId: `DRAFT-${Date.now()}`,
   };
 }
+
+export interface CouponResult {
+  valid: boolean;
+  code: string;
+  percentOff: number;
+}
+
+/**
+ * Demo coupon check. Replace with WooCommerce: GET /wp-json/wc/v3/coupons?code=CODE
+ * (or the Store API cart coupon endpoint) once the store is connected.
+ */
+export async function validateCoupon(code: string): Promise<CouponResult> {
+  const { PROMO_COUPON } = await import("@/content/promo");
+  const matches = code.trim().toUpperCase() === PROMO_COUPON.code;
+  return {
+    valid: matches,
+    code: code.trim().toUpperCase(),
+    percentOff: matches ? PROMO_COUPON.percentOff : 0,
+  };
+}

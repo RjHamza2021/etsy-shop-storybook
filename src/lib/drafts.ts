@@ -19,6 +19,7 @@ export interface BookDraft {
   photos: DraftPhoto[];
   coverTitle: string;
   coverMessage: string;
+  coverPhotoIds?: string[];
   pageNotes: string;
   consentConfirmed: boolean;
   quantity: number;
